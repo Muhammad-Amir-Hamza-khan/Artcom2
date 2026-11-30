@@ -1,4 +1,4 @@
-
+import ReviewModal from "../components/ReviewModal";
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 
@@ -8,6 +8,7 @@ import {
 } from "../services/productService";
 
 import ProductCard from "../components/ProductCard";
+import ReviewsSection from "../components/ReviewsSection";
 
 function ProductDetails() {
 
@@ -21,6 +22,8 @@ function ProductDetails() {
     const [activeTab, setActiveTab] = useState("Description");
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [openWriteReview, setOpenWriteReview] = useState(false);
+    const [showReviewModal, setShowReviewModal] = useState(false);
 
     useEffect(() => {
 
@@ -359,14 +362,19 @@ function ProductDetails() {
                         </p>
 
                         <button
-                            onClick={() => setActiveTab("Reviews")}
+                            onClick={() => {
+                                setOpenWriteReview(false);
+                                setActiveTab("Reviews");
+                                setShowReviewModal(false);
+                            }}
                         >
                             View Reviews
                         </button>
+
                         <button
-                            onClick={() => setActiveTab("Reviews")}
+                            onClick={() => setShowReviewModal(true)}
                         >
-                            Write Reviews
+                            Write Review
                         </button>
 
                     </div>
@@ -445,22 +453,10 @@ function ProductDetails() {
 
                     {activeTab === "Reviews" && (
 
-                        <div>
-                            <h2>Customer Reviews</h2>
-
-                            <p>
-                                Average rating: {product.rating || 0}/5
-                            </p>
-
-                            <p>
-                                Total reviews: {product.review_count || 0}
-                            </p>
-
-                            <p>
-                                Individual customer reviews will appear here
-                                when we implement the reviews system.
-                            </p>
-                        </div>
+                        <ReviewsSection
+                            productId={product.id}
+                            initialWrite={openWriteReview}
+                        />
 
                     )}
 
@@ -489,7 +485,6 @@ function ProductDetails() {
                 </div>
 
 
-                {/* RELATED PRODUCTS */}
 
                 <div className="related-products">
 
@@ -517,6 +512,19 @@ function ProductDetails() {
                     </div>
 
                 </div>
+
+                {/* WRITE REVIEW MODAL */}
+
+                {showReviewModal && (
+                    <ReviewModal
+                        product={product}
+                        onClose={() => setShowReviewModal(false)}
+                        onSuccess={async () => {
+                            const updatedProduct = await getProductById(id);
+                            setProduct(updatedProduct);
+                        }}
+                    />
+                )}
 
             </div>
 
