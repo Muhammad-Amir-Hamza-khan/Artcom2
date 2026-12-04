@@ -9,6 +9,7 @@ import {
 
 import ProductCard from "../components/ProductCard";
 import ReviewsSection from "../components/ReviewsSection";
+import { getRatingDistribution } from "../services/reviewService";
 
 function ProductDetails() {
 
@@ -24,6 +25,20 @@ function ProductDetails() {
     const [error, setError] = useState("");
     const [openWriteReview, setOpenWriteReview] = useState(false);
     const [showReviewModal, setShowReviewModal] = useState(false);
+    const [ratingDistribution, setRatingDistribution] = useState({});
+
+    useEffect(() => {
+        const fetchRatings = async () => {
+            try {
+                const data = await getRatingDistribution(id);
+                setRatingDistribution(data);
+            } catch (err) {
+                console.error("Failed to load ratings:", err);
+            }
+        };
+
+        fetchRatings();
+    }, [id]);
 
     useEffect(() => {
 
@@ -95,6 +110,27 @@ function ProductDetails() {
             ))
         );
     };
+
+    const totalReviews = Object.values(ratingDistribution).reduce(
+        (sum, item) => sum + item.count,
+        0
+    );
+
+    const averageRating = totalReviews
+        ? (
+            Object.entries(ratingDistribution).reduce(
+                (sum, [star, item]) =>
+                    sum + Number(star) * item.count,
+                0
+            ) / totalReviews
+        ).toFixed(1)
+        : "0.0";
+
+    const roundedRating = Math.round(Number(averageRating));
+
+    const ratingStars =
+        "★".repeat(roundedRating) +
+        "☆".repeat(5 - roundedRating);
 
     return (
 
@@ -180,15 +216,13 @@ function ProductDetails() {
                     <h1>{product.name}</h1>
 
                     <div className="product-rating">
+                        <span className="stars">{ratingStars}</span>
 
-                        <span className="stars">★★★★★</span>
-
-                        <strong>{product.rating || 0}</strong>
+                        <strong>{averageRating}</strong>
 
                         <span>
-                            ({product.review_count || 0} reviews)
+                            ({totalReviews} reviews)
                         </span>
-
                     </div>
 
                     <div className="details-price">
@@ -350,15 +384,13 @@ function ProductDetails() {
                         <h3>Customer Reviews and Ratings</h3>
 
                         <div className="review-score">
+                            <strong>{averageRating}</strong>
 
-                            <strong>{product.rating || 0}</strong>
-
-                            <span className="stars">★★★★★</span>
-
+                            <span className="stars">{ratingStars}</span>
                         </div>
 
                         <p>
-                            Based on {product.review_count || 0} reviews
+                            Based on {totalReviews} reviews
                         </p>
 
                         <button
